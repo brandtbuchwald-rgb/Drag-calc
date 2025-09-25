@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rediscover Fragment Calculator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --bg:#0c0f14; --bg2:#121826; --ink:#e8ecf8; --muted:#a8b0c2;
+  --accent:#14b8a6; --accent2:#2dd4bf; --border:rgba(255,255,255,0.08);
+  --card:rgba(19,24,37,0.82); --shadow:0 8px 20px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box} body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);
+  background:linear-gradient(180deg,var(--bg),var(--bg2));padding:20px}
+h1{font-family:Cinzel,serif;font-size:22px;margin-bottom:12px;color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;
+  box-shadow:var(--shadow);padding:16px;max-width:650px;margin:0 auto}
+.section{display:grid;grid-template-columns:220px 1fr;gap:10px;align-items:center;margin-bottom:10px}
+label{color:var(--muted);font-weight:600}
+input,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);
+  background:rgba(255,255,255,.06);color:var(--ink);font-weight:600}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.stat{background:rgba(255,255,255,.06);padding:14px;border-radius:12px}
+.stat label{display:block;font-size:.9rem;color:var(--muted);margin-bottom:6px}
+.value input{font-size:20px;text-align:center}
+.bar{height:14px;background:rgba(255,255,255,.08);border-radius:999px;overflow:hidden;margin-top:10px}
+.bar>div{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .25s}
+footer{text-align:center;font-size:12px;margin-top:20px;color:var(--muted)}
+</style>
+</head>
+<body>
+<h1>Rediscover Fragment Calculator</h1>
+<div class="card">
+  <div class="section"><label>KPM (DPS)</label><input id="kpmA" type="number" value="120"></div>
+  <div class="section"><label>KPM (Finder)</label><input id="kpmB" type="number" value="80"></div>
+  <div class="section"><label>Elite spawn rate s (per base kill)</label><input id="s" type="number" step="0.01" value="0.10"></div>
+  <div class="section"><label>Elite time factor DPS</label><input id="tA" type="number" step="0.05" value="1"></div>
+  <div class="section"><label>Elite time factor Finder</label><input id="tB" type="number" step="0.05" value="1"></div>
+  <div class="section"><label>Base elite drop chance</label><input id="pbase" type="number" step="0.01" value="0.30"></div>
+  <div class="section"><label>Gear lines DPS (+%)</label><input id="gA" type="number" value="0"></div>
+  <div class="section"><label>Gear lines Finder (+%)</label><input id="gB" type="number" value="256"></div>
+  <div class="section"><label>Guaranteed toggles (0–5)</label><input id="G" type="number" value="5"></div>
+  <div class="section"><label>Fortunate 50%</label><select id="fort"><option value="1">Yes</option><option value="0">No</option></select></div>
+  <div class="section"><label>Finding 30%</label><select id="find"><option value="1">Yes</option><option value="0">No</option></select></div>
+  <div class="section"><label>VIP 30%</label><select id="vip"><option value="1">Yes</option><option value="0">No</option></select></div>
+
+  <div class="stats">
+    <div class="stat"><label>DPS frags/hour</label><div class="value"><input id="outA" readonly></div></div>
+    <div class="stat"><label>Finder frags/hour</label><div class="value"><input id="outB" readonly></div></div>
+  </div>
+
+  <div class="bar"><div id="fill"></div></div>
+  <div id="txt" style="margin-top:6px;font-size:13px;color:var(--muted)">—</div>
+  <div id="reco" style="font-weight:700;margin-top:10px">—</div>
+</div>
+
+<footer>Guild – Rediscover Alliance | Creator – SAGE</footer>
+
+<script>
+function val(id){return parseFloat(document.getElementById(id).value||0);}
+function calc(){
+  const KA=val('kpmA'),KB=val('kpmB'),s=val('s'),tA=val('tA'),tB=val('tB');
+  const pbase=Math.min(1,Math.max(0,val('pbase')));
+  const gA=val('gA')/100,gB=val('gB')/100;
+  const G=Math.min(5,Math.max(0,val('G')));
+  const fort=document.getElementById('fort').value==='1'?0.5:0;
+  const find=document.getElementById('find').value==='1'?0.3:0;
+  const vip=document.getElementById('vip').value==='1'?0.3:0;
+  const E=1+G+fort+find+vip;
+  const pA=Math.min(1,pbase*(1+gA));
+  const pB=Math.min(1,pbase*(1+gB));
+  const perMinA=KA*s*tA*pA*E,perMinB=KB*s*tB*pB*E;
+  const perHourA=perMinA*60,perHourB=perMinB*60;
+  document.getElementById('outA').value=Math.round(perHourA);
+  document.getElementById('outB').value=Math.round(perHourB);
+  const ratio=perMinB/Math.max(perMinA,1e-9);
+  document.getElementById('fill').style.width=(Math.min(ratio,1)*100)+'%';
+  const rhs=(tA*pA*E)/(tB*pB*E);
+  document.getElementById('reco').textContent=(KB/KA>rhs)?'Use Finder':'Use DPS';
+  document.getElementById('txt').textContent=
+    `Break-even K_B/K_A > ${rhs.toFixed(3)} | pA=${pA.toFixed(2)}, pB=${pB.toFixed(2)}, E=${E.toFixed(2)}`;
+}
+['input','change'].forEach(evt=>document.addEventListener(evt,e=>{
+  if(e.target.matches('input,select')) calc();
+}));
+calc();
+</script>
+</body>
+</html>
